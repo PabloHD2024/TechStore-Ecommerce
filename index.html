@@ -74,7 +74,7 @@
     <form id="checkout-form" class="form">
       <p>Este paso crea el pedido. El pago se realiza por separado.</p>
       <label>Dirección de entrega
-        <input type="text" id="direccion" maxlength="500" required autocomplete="street-address">
+        <input type="text" id="direccion" maxlength="500" required valid-autocomplete="">
       </label>
       <label>Código de cupón (opcional)
         <input type="text" id="coupon-code">
@@ -210,9 +210,9 @@
       <div class="footer-col">
         <h4>Contacto</h4>
         <ul class="footer-contact">
-          <li>Av. Siempre Viva 742</li>
+          <li><a href="https://maps.app.goo.gl/AF2Lofsnjbg6VT447">Avda. Cabildo 1200</a></li>
           <li>(011) 1234-5678</li>
-          <li>hola@techstore.com</li>
+          <li><a href="mailto:contacto@techstore.com">contacto@techstore.com</a></li>
           <li>Lun a Vie 9–18h</li>
         </ul>
       </div>
