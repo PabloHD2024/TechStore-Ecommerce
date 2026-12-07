@@ -42,6 +42,8 @@ body {
 }
 .nav-links a:hover { color: var(--primary); border-bottom-color: var(--primary); }
 .nav-actions { display: flex; gap: .5rem; align-items: center; }
+.nav-username { font-weight: bold; margin-right: 15px; color: #fff;  }
+
 
 /* BOTONES */
 .btn-primary, .btn-secondary, .btn-icon {
@@ -371,3 +373,12 @@ h2 { margin-bottom: 1.5rem; font-size: 1.5rem; }
   .hero { padding: 2.5rem 1rem; }
   .cart-item { flex-wrap: wrap; }
 }
+
+/* MODO DEMO */
+.demo-banner {
+  display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: center;
+  padding: .6rem 1rem; background: #fef3c7; color: #78350f; border-bottom: 1px solid var(--warning);
+  font-size: .9rem; text-align: center;
+}
+.demo-banner code { background: rgba(255,255,255,.7); padding: 0 .3rem; border-radius: 4px; }
+.demo-banner button { padding: .35rem .8rem; font-size: .85rem; }

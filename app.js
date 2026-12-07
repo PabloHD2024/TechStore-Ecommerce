@@ -37,10 +37,34 @@ function toast(msg, type = "success") {
   t._timer = setTimeout(() => t.classList.add("hidden"), 3200);
 }
 
+/* ---------- MODO DEMO ----------
+   El Gateway solo acepta pedidos (CORS) desde los orígenes de GATEWAY_ORIGINS.
+   En cualquier otro lugar (localhost, GitHub Pages, portfolio) la tienda funciona
+   en modo demo: data/demo-api.js simula todas las rutas en el navegador.
+   Para forzar un modo: ?modo=demo o ?modo=gateway en la URL. */
+const GATEWAY_ORIGINS = ["https://pp3-frontend-alternativo.vercel.app"];
+const DEMO_MODE = (() => {
+  if (typeof location === "undefined" || typeof window === "undefined" || !window.DemoApi) return false;
+  const forced = new URLSearchParams(location.search).get("modo");
+  if (forced === "demo") return true;
+  if (forced === "gateway") return false;
+  return !GATEWAY_ORIGINS.includes(location.origin);
+})();
+
+const CATALOG_PATH = /^\/api\/(productos|categorias)(\/|\?|$)/;
+
 async function api(path, options = {}) {
   const requestToken = state.token;
   const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
   if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+  if (DEMO_MODE) {
+    try {
+      return await window.DemoApi.request(path, { ...options, headers });
+    } catch (err) {
+      if (err.status === 401 && requestToken && state.token === requestToken && path !== "/api/sesiones") clearSession();
+      throw err;
+    }
+  }
   let res;
   let data;
   const controller = new AbortController();
@@ -66,6 +90,17 @@ async function api(path, options = {}) {
     throw error;
   }
   return data;
+}
+
+// Catálogo: si el Gateway real falla por red o 5xx, se muestra la copia local.
+async function catalogApi(path) {
+  try {
+    return await api(path);
+  } catch (err) {
+    const demo = typeof window !== "undefined" ? window.DemoApi : null;
+    if ((err.status && err.status < 500) || !demo || !CATALOG_PATH.test(path)) throw err;
+    return demo.request(path);
+  }
 }
 
 /* ---------- NAVEGACIÓN ---------- */
@@ -207,6 +242,20 @@ function updateAuthUI() {
   $("#btn-login").classList.toggle("hidden", logged);
   $("#btn-register").classList.toggle("hidden", logged);
   $("#btn-logout").classList.toggle("hidden", !logged);
+
+  // NUEVO: Manejo del nombre en el nav
+  const navUser = $("#nav-username");
+  if (navUser) {
+    if (logged && state.user && state.user.name) {
+      // Si está logueado y tiene nombre, lo mostramos
+      navUser.textContent = `👋 Hola, ${state.user.name}`;
+      navUser.classList.remove("hidden");
+    } else {
+      // Si no está logueado, lo ocultamos y limpiamos
+      navUser.textContent = "";
+      navUser.classList.add("hidden");
+    }
+  }
 }
 
 /* ---------- PRODUCTOS ---------- */
@@ -229,7 +278,7 @@ async function loadProducts(page = 1) {
   if (q) params.append("nombre", q);
 
   try {
-    const data = await api(`/api/productos?${params.toString()}`);
+    const data = await catalogApi(`/api/productos?${params.toString()}`);
     if (request !== catalogRequest) return;
     state.cotizacion = data.cotizacion || null;
     $("#catalog-prev").disabled = !data.pagination?.hasPreviousPage;
@@ -266,7 +315,7 @@ async function loadCategories() {
   if (!select) return;
 
   try {
-    const categorias = await api("/api/categorias");
+    const categorias = await catalogApi("/api/categorias");
     categorias.forEach(cat => {
       const valor = typeof cat === 'string' ? cat : cat.nombre || cat.categoria;
       const option = document.createElement("option");
@@ -287,7 +336,7 @@ async function loadDestacados() {
 
   let productos = [];
   try {
-    const data = await api("/api/productos");
+    const data = await catalogApi("/api/productos");
     productos = (data.items || data.productos || []).slice(0, 4);
     state.destacados = productos;
   } catch (err) {
@@ -388,7 +437,7 @@ async function hydrateCart(response) {
     const qty = Number(item.quantity);
     if (!/^\d+$/.test(id) || !Number.isSafeInteger(qty) || qty <= 0) throw new Error("Artículo de carrito inválido");
     try {
-      const p = await api(`/api/productos/${encodeURIComponent(id)}`);
+      const p = await catalogApi(`/api/productos/${encodeURIComponent(id)}`);
       const precio = Number(p.precio ?? p.price);
       const stock = Number(p.stock);
       if (!Number.isFinite(precio) || precio < 0 || !Number.isSafeInteger(stock) || stock < 0) throw new Error("Producto inválido");
@@ -858,7 +907,27 @@ $("#cliente-form").addEventListener("submit", async (e) => {
 });
 
 /* ---------- INIT ---------- */
+function setupDemoBanner() {
+  if (!DEMO_MODE) return;
+  $("#demo-banner").classList.remove("hidden");
+  $("#demo-login").addEventListener("click", () => {
+    if (state.token) return toast("Ya iniciaste sesión", "info");
+    $("#login-email").value = window.DemoApi.credentials.email;
+    $("#login-password").value = window.DemoApi.credentials.password;
+    $("#login-form").requestSubmit();
+  });
+  $("#demo-reset").addEventListener("click", () => {
+    if (!confirm("¿Borrar usuarios, carritos y pedidos de la demo?")) return;
+    clearSession();
+    window.DemoApi.reset();
+    toast("Demo reiniciada", "info");
+    showView("home");
+    loadDestacados();
+  });
+}
+
 async function init() {
+  setupDemoBanner();
   updateCartCount();
   loadCategories();
   loadDestacados();
