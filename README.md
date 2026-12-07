@@ -235,7 +235,7 @@ carrito, pedidos, pago simulado, comprobante y cancelación) y guarda los datos 
 - Usuario: `demo@techstore.com` / `demo1234` (o crear una cuenta nueva).
 - Cupones: `DEMO10` (10 %) y `BIENVENIDO15` (15 %).
 - El catálogo sale de `data/productos.js`, copia de los productos reales del Gateway.
-- Forzar un modo con `?modo=demo` o `?modo=gateway` en la URL. El banner tiene un botón para reiniciar la demo.
+- Forzar un modo con `?modo=demo` o `?modo=gateway` en la URL.
 - Para usar el Gateway real desde otro dominio, agregar ese dominio a `GATEWAY_ORIGINS` y a la lista CORS del Gateway.
 
 ## Pruebas

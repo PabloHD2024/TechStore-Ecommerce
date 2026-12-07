@@ -915,27 +915,7 @@ $("#cliente-form").addEventListener("submit", async (e) => {
 });
 
 /* ---------- INIT ---------- */
-function setupDemoBanner() {
-  if (!DEMO_MODE) return;
-  $("#demo-banner").classList.remove("hidden");
-  $("#demo-login").addEventListener("click", () => {
-    if (state.token) return toast("Ya iniciaste sesión", "info");
-    $("#login-email").value = window.DemoApi.credentials.email;
-    $("#login-password").value = window.DemoApi.credentials.password;
-    $("#login-form").requestSubmit();
-  });
-  $("#demo-reset").addEventListener("click", () => {
-    if (!confirm("¿Borrar usuarios, carritos y pedidos de la demo?")) return;
-    clearSession();
-    window.DemoApi.reset();
-    toast("Demo reiniciada", "info");
-    showView("home");
-    loadDestacados();
-  });
-}
-
 async function init() {
-  setupDemoBanner();
   updateCartCount();
   loadCategories();
   loadDestacados();
